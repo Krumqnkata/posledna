@@ -1,0 +1,63 @@
+{% load static game_tags %}<!doctype html>
+<html lang="bg" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171a33">
+  <title>{% block title %}{{ GAME_NAME }}{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='1' width='26' height='30' rx='5' fill='%23f6f0e3'/%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%23d1383d'/%3E%3Crect x='10' y='10' width='12' height='12' rx='2' fill='%23f6f0e3' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
+  <link rel="preload" href="{% static 'game/fonts/golos-text-cyrillic.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'game/fonts/unbounded-cyrillic.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'game/css/app.css' %}">
+  {{ server_prefs|json_script:"server-prefs" }}
+  <script>
+    // Прилага личните настройки преди първото изрисуване (без примигване).
+    (function () {
+      var p = null;
+      try { p = JSON.parse(document.getElementById("server-prefs").textContent); } catch (e) {}
+      if (!p) { try { p = JSON.parse(localStorage.getItem("posledna:prefs") || "null"); } catch (e) {} }
+      p = p || {};
+      var r = document.documentElement, t = p.theme || "dark";
+      if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      r.dataset.theme = t; r.dataset.size = p.card_size || "m"; r.dataset.table = p.table || "teal";
+      r.dataset.back = p.card_back || "classic"; r.dataset.anim = p.animations || "normal";
+      if (p.high_contrast) r.setAttribute("data-contrast", "");
+    })();
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="1" width="26" height="30" rx="5" fill="#f6f0e3"/><rect x="6" y="4" width="20" height="24" rx="3" fill="#d1383d"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#f6f0e3" transform="rotate(45 16 16)"/><rect x="12.5" y="12.5" width="7" height="7" rx="1" fill="none" stroke="#7d1220" stroke-width="1.2" stroke-dasharray="1.6 1.2" transform="rotate(45 16 16)"/></svg>
+      {{ GAME_NAME }}
+    </a>
+    <nav aria-label="Основно меню">
+      {% url 'leaderboard' as board_url %}{% url 'rules' as rules_url %}{% url 'settings' as settings_url %}
+      <a href="{{ rules_url }}" class="hide-sm" {% if request.path == rules_url %}aria-current="page"{% endif %}>Правила</a>
+      <a href="{{ board_url }}" {% if request.path == board_url %}aria-current="page"{% endif %}>Класация</a>
+      <a href="{{ settings_url }}" class="hide-sm" {% if request.path == settings_url %}aria-current="page"{% endif %}>Настройки</a>
+      {% if user.is_authenticated %}
+        <a class="me-chip" href="{% url 'profile' %}" title="Моят профил">{% avatar me_profile %}<span class="hide-sm">{{ me_profile.display_name }}</span></a>
+      {% else %}
+        <a href="{% url 'login' %}?next={{ request.path|urlencode }}">Вход</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="page {% block page_class %}{% endblock %}">
+    {% if messages %}
+      <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <a href="{% url 'rules' %}">Правила</a>
+    <a href="{% url 'leaderboard' %}">Класация</a>
+    <a href="{% url 'settings' %}">Настройки</a>
+    {% if user.is_authenticated %}<a href="{% url 'profile' %}">Моят профил</a>{% else %}<a href="{% url 'signup' %}">Създай профил</a>{% endif %}
+  </footer>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

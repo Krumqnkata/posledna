@@ -1,0 +1,23 @@
+# /etc/systemd/system/posledna.service
+# Един процес daphne: състоянието на игрите е в паметта на процеса.
+[Unit]
+Description=Последна — игра с карти (daphne)
+After=network.target redis-server.service
+Requires=redis-server.service
+
+[Service]
+Type=simple
+User=posledna
+Group=www-data
+WorkingDirectory=/srv/posledna
+EnvironmentFile=/srv/posledna/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings
+ExecStart=/srv/posledna/.venv/bin/daphne -b 127.0.0.1 -p 8001 --proxy-headers config.asgi:application
+Restart=always
+RestartSec=3
+# Не пускай повече от един процес: стаите не се споделят между процеси.
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

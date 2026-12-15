@@ -1,0 +1,14 @@
+{% extends "game/base.html" %}
+{% block title %}Нов профил · {{ GAME_NAME }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<h1>Нов профил</h1>
+<p class="muted">С профил пазиш статистиката, историята на игрите и личните си настройки на всяко устройство. Не ти трябва имейл.</p>
+<form method="post" class="panel form-stack">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for field in form %}{% include "game/account/_field.html" %}{% endfor %}
+  <button class="btn primary">Създай профил</button>
+</form>
+<p class="muted">Вече имаш профил? <a href="{% url 'login' %}">Влез</a>.</p>
+{% endblock %}

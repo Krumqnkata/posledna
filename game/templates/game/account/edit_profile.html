@@ -1,0 +1,48 @@
+{% extends "game/base.html" %}
+{% load game_tags %}
+{% block title %}Профил · {{ GAME_NAME }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<h1>Промени профила</h1>
+<form method="post" class="panel form-stack" id="profile-form">
+  {% csrf_token %}
+  <div class="join-as">
+    <span class="avatar" id="avatar-preview" style="--av:{{ profile.avatar_color }};width:64px;height:64px;font-size:1.3rem" aria-hidden="true">{{ profile.avatar_emoji|default:profile.display_name|initials }}</span>
+    <span class="muted">Така те виждат другите на масата.</span>
+  </div>
+  {% include "game/account/_field.html" with field=form.display_name %}
+  <fieldset class="field" style="border:0;padding:0;margin:0">
+    <legend class="label">Цвят на аватара</legend>
+    <div class="avatar-picker">
+      {% for value, label in form.avatar_color.field.choices %}
+        <label><input type="radio" name="avatar_color" value="{{ value }}" {% if form.avatar_color.value == value %}checked{% endif %} aria-label="Цвят {{ forloop.counter }}"><span class="opt" style="background:{{ value }}"></span></label>
+      {% endfor %}
+    </div>
+    {{ form.avatar_color.errors }}
+  </fieldset>
+  <fieldset class="field" style="border:0;padding:0;margin:0">
+    <legend class="label">Емоджи вместо инициали</legend>
+    <div class="avatar-picker">
+      {% for value, label in form.avatar_emoji.field.choices %}
+        <label><input type="radio" name="avatar_emoji" value="{{ value }}" {% if form.avatar_emoji.value == value or not form.avatar_emoji.value and not value %}checked{% endif %} aria-label="{{ label }}"><span class="opt">{% if value %}{{ value }}{% else %}<small>Аа</small>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <button class="btn primary">Запази профила</button>
+</form>
+<p><a href="{% url 'profile' %}">Обратно към профила</a></p>
+<script>
+  // Живо обновяване на аватара
+  (function () {
+    var form = document.getElementById("profile-form"), prev = document.getElementById("avatar-preview");
+    var nameInput = form.querySelector("[name=display_name]");
+    function initials(n) { var p = n.trim().split(/\s+/).filter(Boolean); if (!p.length) return "?"; return (p.length === 1 ? p[0].slice(0, 2) : p[0][0] + p[1][0]).toUpperCase(); }
+    function update() {
+      var color = form.querySelector("[name=avatar_color]:checked"), emoji = form.querySelector("[name=avatar_emoji]:checked");
+      if (color) prev.style.setProperty("--av", color.value);
+      prev.textContent = (emoji && emoji.value) || initials(nameInput.value);
+    }
+    form.addEventListener("input", update);
+  })();
+</script>
+{% endblock %}

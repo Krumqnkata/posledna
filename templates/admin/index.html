@@ -1,0 +1,52 @@
+{% extends 'admin/base.html' %}
+{% load i18n unfold %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+    <div class="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+        {% for kpi in kpis %}
+            {% component "unfold/components/card.html" with icon=kpi.icon %}
+                {% component "unfold/components/text.html" %}{{ kpi.title }}{% endcomponent %}
+                {% component "unfold/components/title.html" %}{{ kpi.value }}{% endcomponent %}
+            {% endcomponent %}
+        {% endfor %}
+    </div>
+
+    <div class="grid gap-6 grid-cols-1 xl:grid-cols-3">
+        <div class="xl:col-span-2">
+            {% component "unfold/components/card.html" with title="Игри по дни (последните 14 дни)" %}
+                {% component "unfold/components/chart/bar.html" with data=chart height=280 %}{% endcomponent %}
+            {% endcomponent %}
+        </div>
+        <div>
+            {% component "unfold/components/card.html" with title="Последни игри" %}
+                {% if recent_games %}
+                    <ul class="flex flex-col gap-3">
+                    {% for g in recent_games %}
+                        <li class="flex justify-between gap-3">
+                            <a class="text-primary-600 dark:text-primary-500 font-medium" href="{% url 'admin:game_gamerecord_change' g.pk %}">{{ g.room_code }}</a>
+                            <span class="grow truncate">{{ g.winner_name }} · {{ g.player_count }} играчи</span>
+                            <span class="text-subtle">{{ g.ended_at|date:"d.m H:i" }}</span>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-subtle">Още няма изиграни игри.</p>
+                {% endif %}
+            {% endcomponent %}
+        </div>
+    </div>
+
+    <div class="flex gap-3 flex-wrap">
+        <a href="{% url 'admin:active_rooms' %}" class="bg-primary-600 text-white px-4 py-2 rounded-default font-medium">Активни стаи</a>
+        <a href="{% url 'admin:game_gamesettings_changelist' %}" class="border border-base-200 dark:border-base-700 px-4 py-2 rounded-default font-medium">Настройки по подразбиране</a>
+        <a href="{% url 'leaderboard' %}" class="border border-base-200 dark:border-base-700 px-4 py-2 rounded-default font-medium">Публична класация</a>
+    </div>
+</div>
+{% endblock %}

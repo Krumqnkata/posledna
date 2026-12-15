@@ -1,0 +1,56 @@
+{% extends "game/base.html" %}
+{% load static game_tags %}
+{% block title %}{{ GAME_NAME }} — игра с карти с приятели{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div>
+    <h1 class="home-title">{{ GAME_NAME }}!</h1>
+    <p class="home-lead">Игра с карти за 2 до 10 души, направо в браузъра. Направи стая, прати кода на приятелите си и не забравяй да викнеш „{{ GAME_SHOUT }}“, когато ти остане една карта.</p>
+    <div class="hand-fan" id="hand-fan" aria-hidden="true"></div>
+  </div>
+
+  <form id="join-form" class="join-card" autocomplete="off">
+    {% csrf_token %}
+    <h2>Играй сега</h2>
+    {% if user.is_authenticated %}
+      <div class="join-as">{% avatar me_profile %}<div><b>{{ me_profile.display_name }}</b><br><span class="muted">Играеш с профила си</span></div></div>
+      <input type="hidden" id="name" value="{{ me_profile.display_name }}">
+    {% else %}
+      <div class="field">
+        <label for="name">Твоето име</label>
+        <input class="input" id="name" name="name" maxlength="16" required placeholder="напр. Мария">
+      </div>
+      <p class="account-hint">Имаш профил? <a href="{% url 'login' %}">Влез</a>, за да пазиш статистиката и настройките си.</p>
+    {% endif %}
+    <button class="btn primary" type="button" id="create-btn">Създай стая</button>
+    <div class="join-or">или влез в стая на приятел</div>
+    <div class="field">
+      <label for="code">Код от 4 букви</label>
+      <div class="join-row">
+        <input class="input code" id="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" pattern="[A-Za-z]{4}">
+        <button class="btn" type="submit">Влез</button>
+      </div>
+    </div>
+    <p class="home-error" id="home-error" role="alert" hidden></p>
+  </form>
+</section>
+
+{% if home_message %}<p class="notice">{{ home_message|linebreaksbr }}</p>{% endif %}
+
+<section class="quick-rules" aria-labelledby="quick-rules-title">
+  <div>
+    <h2 id="quick-rules-title">Как се играе</h2>
+    <p>Пускаш карта със същия цвят, число или символ. Ако нямаш подходяща, теглиш. Който остане пръв без карти, взима точките от ръцете на другите.</p>
+    <a class="btn small" href="{% url 'rules' %}">Всички правила</a>
+  </div>
+  <div class="special-cards">
+    <figure><span data-card='{"id":1,"kind":"skip","color":"green"}'></span><figcaption><b>Пропусни</b><span>Следващият губи хода си.</span></figcaption></figure>
+    <figure><span data-card='{"id":2,"kind":"reverse","color":"yellow"}'></span><figcaption><b>Обърни</b><span>Посоката се сменя.</span></figcaption></figure>
+    <figure><span data-card='{"id":3,"kind":"draw2","color":"blue"}'></span><figcaption><b>+2</b><span>Следващият тегли 2 и пропуска.</span></figcaption></figure>
+    <figure><span data-card='{"id":4,"kind":"wild","color":null}'></span><figcaption><b>Смяна на цвят</b><span>Избираш новия цвят.</span></figcaption></figure>
+    <figure><span data-card='{"id":5,"kind":"wild4","color":null}'></span><figcaption><b>+4</b><span>Нов цвят, а следващият тегли 4.</span></figcaption></figure>
+    <figure><span data-card='{"id":6,"kind":"number","color":"red","value":7}'></span><figcaption><b>„{{ GAME_SHOUT }}“</b><span>Натисни го, когато ти остане една карта.</span></figcaption></figure>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'game/js/home.js' %}"></script>{% endblock %}

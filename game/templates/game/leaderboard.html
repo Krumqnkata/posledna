@@ -1,0 +1,38 @@
+{% extends "game/base.html" %}
+{% load game_tags %}
+{% block title %}Класация · {{ GAME_NAME }}{% endblock %}
+{% block content %}
+<h1>Класация</h1>
+<p class="muted">Двайсетте най-добри играчи. Ботовете не се броят. Гостите са отбелязани отделно, защото не пазят профил.</p>
+<div class="boards">
+  {% for board in boards %}
+  <section class="panel">
+    <h2>{{ board.title }}</h2>
+    {% if board.rows %}
+    <table class="board">
+      <thead><tr><th><span class="sr-only">Място</span></th><th>Играч</th>{% for h in board.headers %}<th class="num">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for p in board.rows %}
+        <tr>
+          <td><span class="rank">{{ forloop.counter }}</span></td>
+          <td>
+            {% if p.user_id %}
+              <a class="player-cell" href="{% url 'public_profile' p.user_id %}">{% avatar p.user.profile %}<span>{{ p.name }}</span></a>
+            {% else %}
+              <span class="player-cell">{% avatar None p.name %}<span>{{ p.name }} <span class="guest-mark">гост</span></span></span>
+            {% endif %}
+          </td>
+          {% if board.kind == "wins" %}
+            <td class="num"><b>{{ p.wins }}</b></td><td class="num">{{ p.games }}</td><td class="num">{{ p.win_rate }}%</td>
+          {% else %}
+            <td class="num"><b>{{ p.total_points }}</b></td><td class="num">{{ p.games }}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">Още няма изиграни игри. Първата победа ще е тук.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

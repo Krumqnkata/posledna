@@ -1,0 +1,147 @@
+{% extends "game/base.html" %}
+{% load static game_tags %}
+{% block title %}Настройки · {{ GAME_NAME }}{% endblock %}
+{% block content %}
+<h1>Настройки</h1>
+<p class="muted" style="margin-top:-.4rem">
+  {% if user.is_authenticated %}Пазят се в профила ти и важат на всяко устройство, на което влезеш.
+  {% else %}Пазят се само в този браузър. <a href="{% url 'signup' %}">Създай профил</a>, за да ги имаш навсякъде.{% endif %}
+</p>
+
+<div class="settings-layout">
+  <form class="settings-col" id="prefs-form" autocomplete="off" onsubmit="return false">
+    <section class="settings-section" aria-labelledby="s-look">
+      <h2 id="s-look">Външен вид</h2>
+      <div class="setting">
+        <div class="text"><b>Тема</b></div>
+        <div class="segmented" role="radiogroup" aria-label="Тема">
+          <label><input type="radio" name="theme" value="dark"><span>Тъмна</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Светла</span></label>
+          <label><input type="radio" name="theme" value="auto"><span>Като системата</span></label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Размер на картите</b><small>По-големите са по-удобни на таблет.</small></div>
+        <div class="segmented" role="radiogroup" aria-label="Размер на картите">
+          <label><input type="radio" name="card_size" value="s"><span>Малки</span></label>
+          <label><input type="radio" name="card_size" value="m"><span>Средни</span></label>
+          <label><input type="radio" name="card_size" value="l"><span>Големи</span></label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Цвят на масата</b></div>
+        <div class="swatches" role="radiogroup" aria-label="Цвят на масата">
+          <label><input type="radio" name="table" value="teal" aria-label="Зелено сукно"><span class="sw" style="background:#1b4a45"></span></label>
+          <label><input type="radio" name="table" value="night" aria-label="Нощно синьо"><span class="sw" style="background:#262b5c"></span></label>
+          <label><input type="radio" name="table" value="plum" aria-label="Слива"><span class="sw" style="background:#4a2852"></span></label>
+          <label><input type="radio" name="table" value="wine" aria-label="Вино"><span class="sw" style="background:#5a1f2a"></span></label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Гръб на картите</b></div>
+        <div class="back-choices" id="back-choices" role="radiogroup" aria-label="Гръб на картите">
+          <label><input type="radio" name="card_back" value="classic"><span data-back="classic"></span>Ромбове</label>
+          <label><input type="radio" name="card_back" value="waves"><span data-back="waves"></span>Вълни</label>
+          <label><input type="radio" name="card_back" value="stars"><span data-back="stars"></span>Звезди</label>
+          <label><input type="radio" name="card_back" value="mono"><span data-back="mono"></span>Изчистен</label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Висок контраст</b><small>Голям символ на цвета в средата на всяка карта, за по-лесно различаване при цветна слепота.</small></div>
+        <span class="switch"><input type="checkbox" name="high_contrast" aria-label="Висок контраст"><span></span></span>
+      </div>
+    </section>
+
+    <section class="settings-section" aria-labelledby="s-sound">
+      <h2 id="s-sound">Звук и анимации</h2>
+      <div class="setting">
+        <div class="text"><b>Сила на звука</b></div>
+        <div class="share"><input type="range" name="volume" min="0" max="100" step="5" aria-label="Сила на звука"><button type="button" class="btn small" id="test-sound">Пробвай</button></div>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Звуци от играта</b><small>Пускане и теглене на карти, „{{ GAME_SHOUT }}“, победа.</small></div>
+        <span class="switch"><input type="checkbox" name="sound_play" aria-label="Звуци от играта"><span></span></span>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Сигнал, когато е мой ред</b></div>
+        <span class="switch"><input type="checkbox" name="sound_turn" aria-label="Сигнал за моя ред"><span></span></span>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Звук при съобщение в чата</b></div>
+        <span class="switch"><input type="checkbox" name="sound_chat" aria-label="Звук при съобщение"><span></span></span>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Анимации</b></div>
+        <div class="segmented" role="radiogroup" aria-label="Анимации">
+          <label><input type="radio" name="animations" value="normal"><span>Нормални</span></label>
+          <label><input type="radio" name="animations" value="fast"><span>Бързи</span></label>
+          <label><input type="radio" name="animations" value="off"><span>Без</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section" aria-labelledby="s-play">
+      <h2 id="s-play">Игра</h2>
+      <div class="setting">
+        <div class="text"><b>Подреждане на ръката</b></div>
+        <div class="segmented" role="radiogroup" aria-label="Подреждане на ръката">
+          <label><input type="radio" name="sort_hand" value="none"><span>Както идват</span></label>
+          <label><input type="radio" name="sort_hand" value="color"><span>По цвят</span></label>
+          <label><input type="radio" name="sort_hand" value="number"><span>По число</span></label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Потвърждение преди ход</b><small>Първото докосване избира картата, второто я пуска.</small></div>
+        <span class="switch"><input type="checkbox" name="confirm_play" aria-label="Потвърждение преди ход"><span></span></span>
+      </div>
+      <div class="setting">
+        <div class="text"><b>Автоматично „{{ GAME_SHOUT }}“</b><small>Вика се сам, когато пускаш предпоследната си карта.</small></div>
+        <span class="switch"><input type="checkbox" name="auto_shout" aria-label="Автоматично {{ GAME_SHOUT }}"><span></span></span>
+      </div>
+    </section>
+
+    <section class="settings-section" aria-labelledby="s-rooms">
+      <h2 id="s-rooms">Правила за моите стаи</h2>
+      {% if user.is_authenticated %}
+        <p>С тези правила започва всяка стая, която създадеш. В лобито пак можеш да ги смениш.</p>
+        <div class="setting">
+          <div class="text"><b>Играе се до</b></div>
+          <select class="input" style="width:auto" data-rule="target_score" aria-label="Играе се до">
+            <option value="100">100 точки</option><option value="200">200 точки</option><option value="300">300 точки</option>
+            <option value="500">500 точки</option><option value="1000">1000 точки</option>
+          </select>
+        </div>
+        <div class="setting">
+          <div class="text"><b>Таймер за хода</b></div>
+          <select class="input" style="width:auto" data-rule="turn_timer" aria-label="Таймер за хода">
+            <option value="0">Изключен</option><option value="15">15 секунди</option><option value="30">30 секунди</option><option value="60">60 секунди</option>
+          </select>
+        </div>
+        <div class="setting"><div class="text"><b>Оспорване на +4</b></div><span class="switch"><input type="checkbox" data-rule="challenge" aria-label="Оспорване на +4"><span></span></span></div>
+        <div class="setting"><div class="text"><b>Трупане</b><small>+2 върху +2 и +4 върху +4.</small></div><span class="switch"><input type="checkbox" data-rule="stacking" aria-label="Трупане"><span></span></span></div>
+        <div class="setting"><div class="text"><b>7-0</b><small>Размяна на ръце при 7 и 0.</small></div><span class="switch"><input type="checkbox" data-rule="seven_zero" aria-label="7-0"><span></span></span></div>
+        <div class="setting"><div class="text"><b>Скачане извън ред</b></div><span class="switch"><input type="checkbox" data-rule="jump_in" aria-label="Скачане извън ред"><span></span></span></div>
+        <div class="setting"><div class="text"><b>Теглене до карта</b></div><span class="switch"><input type="checkbox" data-rule="draw_until_playable" aria-label="Теглене до карта"><span></span></span></div>
+      {% else %}
+        <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Влез</a> или <a href="{% url 'signup' %}">създай профил</a>, за да избереш правилата, с които започват твоите стаи.</p>
+      {% endif %}
+    </section>
+  </form>
+
+  <aside class="settings-preview">
+    <div class="preview-table" id="preview" aria-label="Преглед на картите"></div>
+    <p class="save-state" id="save-state" role="status"></p>
+    {% if user.is_authenticated %}
+      <section class="settings-section" style="margin-top:1rem">
+        <h2>Профил</h2>
+        <div class="join-as" style="margin:.6rem 0 1rem">{% avatar me_profile %}<b>{{ me_profile.display_name }}</b></div>
+        <div class="share">
+          <a class="btn small" href="{% url 'edit_profile' %}">Промени профила</a>
+          <a class="btn small" href="{% url 'password_change' %}">Парола</a>
+        </div>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'game/js/settings.js' %}"></script>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "game/base.html" %}
+{% block title %}Изтриване на профила · {{ GAME_NAME }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<h1>Изтриване на профила</h1>
+<p>Профилът, настройките и статистиката ти ще бъдат изтрити завинаги. В историята на изиграните игри името ти остава, но без връзка към профил. Това не може да се отмени.</p>
+<form method="post" class="panel form-stack">
+  {% csrf_token %}
+  {% for field in form %}{% include "game/account/_field.html" %}{% endfor %}
+  <button class="btn solid-danger">Изтрий профила завинаги</button>
+</form>
+<p><a href="{% url 'profile' %}">Откажи и се върни към профила</a></p>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "game/base.html" %}
+{% load static %}
+{% block title %}Стая {{ code }} · {{ GAME_NAME }}{% endblock %}
+{% block body_class %}room-page{% endblock %}
+{% block body %}
+<div class="room" id="app" data-code="{{ code }}" data-exists="{{ exists|yesno:'1,0' }}">
+  <header class="room-head">
+    <a class="brand" href="{% url 'home' %}" title="Към началото">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="1" width="26" height="30" rx="5" fill="#f6f0e3"/><rect x="6" y="4" width="20" height="24" rx="3" fill="#d1383d"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#f6f0e3" transform="rotate(45 16 16)"/></svg>
+      <span class="sr-only">{{ GAME_NAME }}</span>
+    </a>
+    <button class="code-chip" id="code-chip" title="Копирай връзката към стаята">{{ code }}</button>
+    <span class="conn" id="conn">Свързване…</span>
+    <span class="grow"></span>
+    <span class="muted" id="round-label"></span>
+    <button class="icon-btn" id="sound-btn" title="Звук" aria-pressed="true"></button>
+    <button class="icon-btn" id="open-drawer" title="Лог и чат"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="dot" id="chat-dot" hidden></span></button>
+    <button class="icon-btn" id="leave-btn" title="Напусни стаята"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+  </header>
+
+  <div class="opponents" id="opponents" aria-label="Играчи"></div>
+
+  <section class="table" id="table" hidden>
+    <div class="table-inner">
+      <div class="piles">
+        <div class="pile">
+          <button class="draw-pile" id="draw-pile" aria-label="Тегли карта"></button>
+          <span class="label" id="draw-count"></span>
+        </div>
+        <div class="pile">
+          <div class="discard" id="discard" aria-live="polite"></div>
+          <span class="label">Купчина</span>
+        </div>
+      </div>
+      <div class="table-status">
+        <span class="color-pill" id="color-pill"></span>
+        <svg class="direction" id="direction" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Посока"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>
+        <span class="pending-badge" id="pending" hidden></span>
+      </div>
+      <div class="turn-line" id="turn-line" aria-live="polite"></div>
+      <div class="timer" id="timer" hidden><div></div></div>
+    </div>
+  </section>
+
+  <section class="lobby" id="lobby" hidden></section>
+
+  <div class="actions" id="actions"></div>
+  <div class="hand-wrap" id="hand-wrap" hidden>
+    <span class="hand-count" id="hand-count"></span>
+    <div class="hand" id="hand" aria-label="Твоите карти"></div>
+  </div>
+
+  <aside class="drawer" id="drawer" aria-label="Лог и чат">
+    <div class="drawer-tabs">
+      <button class="tab active" data-tab="chat">Чат</button>
+      <button class="tab" data-tab="log">Лог</button>
+      <span style="flex:1"></span>
+      <button class="icon-btn drawer-close" id="close-drawer" title="Затвори">✕</button>
+    </div>
+    <div class="drawer-body" id="chat-list"></div>
+    <div class="drawer-body" id="log-list" hidden></div>
+    <form class="chat-form" id="chat-form">
+      <input class="input" id="chat-input" maxlength="200" placeholder="Съобщение…" autocomplete="off">
+      <button class="btn small primary">Прати</button>
+    </form>
+  </aside>
+</div>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+<div id="modal-root"></div>
+{{ meta|json_script:"meta" }}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'game/js/room.js' %}"></script>{% endblock %}

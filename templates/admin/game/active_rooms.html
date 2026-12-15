@@ -1,0 +1,74 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+        <h1 class="font-semibold text-xl text-important">Активни стаи ({{ rooms|length }})</h1>
+        <div class="flex items-center gap-4">
+            <span class="text-subtle">Играчи онлайн: <b class="text-important">{{ players_online }}</b></span>
+            <a href="{% url 'admin:active_rooms' %}" class="border border-base-200 dark:border-base-700 px-3 py-1.5 rounded-default">Обнови</a>
+        </div>
+    </div>
+    <p class="text-subtle">Данните идват направо от паметта на сървъра, не от базата.</p>
+
+    {% if rooms %}
+    <div class="overflow-x-auto border border-base-200 dark:border-base-800 rounded-default">
+        <table class="w-full text-sm">
+            <thead class="bg-base-50 dark:bg-white/[.02] text-left">
+                <tr>
+                    <th class="px-3 py-2 font-semibold">Код</th>
+                    <th class="px-3 py-2 font-semibold">Играчи</th>
+                    <th class="px-3 py-2 font-semibold">Фаза</th>
+                    <th class="px-3 py-2 font-semibold">Рунд</th>
+                    <th class="px-3 py-2 font-semibold">Стаята е от</th>
+                    <th class="px-3 py-2 font-semibold">Играта върви от</th>
+                    <th class="px-3 py-2 font-semibold">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in rooms %}
+                <tr class="border-t border-base-200 dark:border-base-800 align-top">
+                    <td class="px-3 py-3 font-mono font-semibold text-important">{{ r.code }}</td>
+                    <td class="px-3 py-3">
+                        <div class="flex flex-wrap gap-1">
+                        {% for p in r.players %}
+                            <span class="px-2 py-0.5 rounded-full text-xs border {% if p.is_bot %}border-base-300 text-subtle{% elif p.connected %}border-green-500 text-green-700 dark:text-green-400{% else %}border-red-400 text-red-600 dark:text-red-400{% endif %}" title="{% if p.is_bot %}бот{% elif p.connected %}онлайн{% else %}офлайн{% endif %}">
+                                {% if p.is_bot %}🤖 {% endif %}{{ p.name }}
+                            </span>
+                        {% empty %}
+                            <span class="text-subtle">няма</span>
+                        {% endfor %}
+                        </div>
+                    </td>
+                    <td class="px-3 py-3">{{ r.phase_label }}</td>
+                    <td class="px-3 py-3">{{ r.round|default:"—" }}</td>
+                    <td class="px-3 py-3">{{ r.age }}</td>
+                    <td class="px-3 py-3">{{ r.game_age }}</td>
+                    <td class="px-3 py-3">
+                        <div class="flex flex-col gap-2 min-w-64">
+                            <form method="post" class="flex gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="code" value="{{ r.code }}">
+                                <input type="hidden" name="action" value="message">
+                                <input name="text" maxlength="200" required placeholder="Системно съобщение" class="border border-base-200 dark:border-base-700 bg-white dark:bg-base-900 rounded-default px-2 py-1 grow">
+                                <button class="border border-base-200 dark:border-base-700 px-3 py-1 rounded-default">Изпрати</button>
+                            </form>
+                            <form method="post" onsubmit="return confirm('Да затворя ли стаята {{ r.code }}? Всички играчи ще бъдат изкарани.');">
+                                {% csrf_token %}
+                                <input type="hidden" name="code" value="{{ r.code }}">
+                                <input type="hidden" name="action" value="close">
+                                <button class="bg-red-600 text-white px-3 py-1 rounded-default">Затвори стаята</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="text-subtle">В момента няма активни стаи.</p>
+    {% endif %}
+</div>
+{% endblock %}

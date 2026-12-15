@@ -1,0 +1,58 @@
+{% extends "game/base.html" %}
+{% load game_tags %}
+{% block title %}{{ profile.display_name }} · {{ GAME_NAME }}{% endblock %}
+{% block content %}
+<div class="profile-head">
+  {% avatar profile %}
+  <div>
+    <h1>{{ profile.display_name }}</h1>
+    <span class="muted">Играе от {{ profile.created_at|date:"j E Y" }}</span>
+  </div>
+  {% if own %}
+  <div class="profile-actions">
+    <a class="btn small" href="{% url 'edit_profile' %}">Промени профила</a>
+    <a class="btn small" href="{% url 'settings' %}">Настройки</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost">Изход</button></form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="stat-row">
+  <div class="stat"><b>{{ stats.games|default:0 }}</b><span>игри</span></div>
+  <div class="stat"><b>{{ stats.wins|default:0 }}</b><span>победи</span></div>
+  <div class="stat"><b>{% if stats %}{{ stats.win_rate }}{% else %}0{% endif %}%</b><span>процент победи</span></div>
+  <div class="stat"><b>{{ stats.total_points|default:0 }}</b><span>точки общо</span></div>
+</div>
+
+<section class="panel">
+  <h2>Последни игри</h2>
+  {% if results %}
+  <table class="board">
+    <thead><tr><th>Дата</th><th>Стая</th><th class="num">Място</th><th class="num">Точки</th><th class="num">Играчи</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr>
+        <td>{{ r.game.ended_at|date:"j.m.Y H:i" }}</td>
+        <td>{{ r.game.room_code }}</td>
+        <td class="num {% if r.place == 1 %}place-1{% endif %}">{% if r.place == 1 %}победа{% else %}{{ r.place }}.{% endif %}</td>
+        <td class="num">{{ r.points }}</td>
+        <td class="num">{{ r.game.player_count }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">{% if own %}Още нямаш изиграни игри. <a href="{% url 'home' %}">Направи стая</a> и покани приятели.{% else %}Още няма изиграни игри.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if own %}
+<section class="panel" style="margin-top:1rem">
+  <h2>Сигурност</h2>
+  <div class="share">
+    <a class="btn small" href="{% url 'password_change' %}">Смени паролата</a>
+    <a class="btn small danger" href="{% url 'delete_account' %}">Изтрий профила</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
