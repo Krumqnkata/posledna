@@ -106,6 +106,9 @@ class Room:
     rng: random.Random = field(default_factory=random.Random)
     dirty: bool = False  # има незаписани промени
     saver: Optional[asyncio.Task] = None
+    public: bool = False  # показва се в списъка с публични стаи
+    quick: bool = False  # стая от „Бърза игра“: тръгва сама, с ботове при нужда
+    autostart_at: Optional[float] = None  # кога бързата игра тръгва сама
 
     @property
     def group(self) -> str:
@@ -191,8 +194,39 @@ class Room:
             "turn_ms_left": deadline_ms,
             "log": list(self.log)[-20:],
             "chat": list(self.chat)[-30:],
-            "limits": {"min": MIN_PLAYERS, "max": MAX_PLAYERS},
+            "limits": {"min": MIN_PLAYERS, "max": MAX_PLAYERS, "quick": settings.GAME_QUICK_TARGET},
+            "public": self.public,
+            "quick": self.quick,
+            "autostart_ms": (
+                max(0, int((self.autostart_at - t) * 1000))
+                if self.autostart_at is not None and self.game is None
+                else None
+            ),
         }
+
+    def listing(self) -> dict:
+        """Ред в списъка с публични стаи."""
+        host = self.seat(self.host_id)
+        return {
+            "code": self.code,
+            "host": host.name if host else "",
+            "players": len(self.seats),
+            "humans": sum(1 for s in self.seats if s.is_human),
+            "max": settings.GAME_QUICK_TARGET if self.quick else MAX_PLAYERS,
+            "quick": self.quick,
+            "target_score": self.rules.target_score,
+            "turn_timer": self.rules.turn_timer,
+        }
+
+    def is_open_public(self) -> bool:
+        """Публична, в лобито, с поне един човек на линия и със свободно място."""
+        return (
+            self.public
+            and not self.closed
+            and self.game is None
+            and self.humans_online() > 0
+            and len(self.seats) < MAX_PLAYERS
+        )
 
     # ---------------------------------------------------------- запис в базата
     def to_dict(self) -> dict:
@@ -216,6 +250,8 @@ class Room:
             "record_saved": self.record_saved,
             "game": self.game.to_dict() if self.game else None,
             "rng": [state[0], list(state[1]), state[2]],
+            "public": self.public,
+            "quick": self.quick,
         }
 
     @classmethod
@@ -243,6 +279,8 @@ class Room:
             room.game_started_wall = datetime.fromisoformat(data["game_started"])
             room.game_started_at = t - (timezone.now() - room.game_started_wall).total_seconds()
         room.record_saved = data.get("record_saved", False)
+        room.public = data.get("public", False)
+        room.quick = data.get("quick", False)
         if data.get("game"):
             room.game = Game.from_dict(data["game"], room.rng)
         if data.get("rng"):
@@ -268,6 +306,8 @@ class Room:
             "age_seconds": int(t - self.created_at),
             "game_seconds": int(t - self.game_started_at) if self.game_started_at else 0,
             "created": self.created_wall,
+            "public": self.public,
+            "quick": self.quick,
         }
 
 
@@ -412,13 +452,34 @@ class RoomManager:
                 return code
         raise RuntimeError("Няма свободни кодове")
 
-    def create_room(self, rules: Optional[dict] = None) -> Room:
-        room = Room(code=self._new_code(), rules=Rules.from_dict(rules or {}))
+    def create_room(self, rules: Optional[dict] = None, public: bool = False, quick: bool = False) -> Room:
+        room = Room(code=self._new_code(), rules=Rules.from_dict(rules or {}), public=public, quick=quick)
         room.empty_since = now()  # докато някой не влезе
         self.rooms[room.code] = room
         self._ensure_cleanup()
-        log.info("Създадена стая %s", room.code)
+        log.info("Създадена %sстая %s", "бърза " if quick else "", room.code)
         return room
+
+    def find_quick_room(self) -> Optional[Room]:
+        """Чакаща бърза стая със свободно място: първо най-пълната, после най-старата."""
+        candidates = [
+            r for r in self.rooms.values()
+            if r.quick and r.is_open_public() and len(r.seats) < settings.GAME_QUICK_TARGET
+        ]
+        if not candidates:
+            return None
+        return max(candidates, key=lambda r: (len(r.seats), -r.created_at))
+
+    def create_quick_room(self, rules: Optional[dict] = None) -> Room:
+        rules = dict(rules or {})
+        if not rules.get("turn_timer"):
+            rules["turn_timer"] = settings.GAME_QUICK_TIMER
+        return self.create_room(rules, public=True, quick=True)
+
+    def public_rooms(self, limit: int = 30) -> list[dict]:
+        rooms = [r for r in self.rooms.values() if r.is_open_public()]
+        rooms.sort(key=lambda r: (-len(r.seats), r.created_at))
+        return [r.listing() for r in rooms[:limit]]
 
     def active_count(self) -> int:
         return len(self.rooms)
@@ -511,6 +572,8 @@ class RoomManager:
                     jobs.append((when + 0.05, "recheck"))
                 elif room.game is None:
                     jobs.append((0, "recheck"))  # в лобито го махаме, така че няма повторение
+        if room.game is None and room.autostart_at is not None:
+            jobs.append((room.autostart_at - t, "autostart"))
         game = room.game
         if game and game.phase == PHASE_PLAYING:
             cur = room.seat(game.current_player.id)
@@ -553,6 +616,8 @@ class RoomManager:
             events = []
             changed = self._handle_offline(room, events)
             return events if changed else None
+        if job == "autostart":
+            return self._autostart(room)
         if not game or game.phase != PHASE_PLAYING:
             return None
         before = self._turn_key(game)
@@ -581,6 +646,30 @@ class RoomManager:
         events = game.pop_events()
         self._after_game_change(room, before, events)
         return events
+
+    def _autostart(self, room: Room) -> Optional[list]:
+        """Бърза игра: пълни празните места с ботове и пуска играта."""
+        if room.game is not None or room.autostart_at is None or now() < room.autostart_at:
+            return None
+        room.autostart_at = None
+        if room.humans_online() == 0:
+            return None  # няма кой да играе; следващият, който влезе, пуска нов отброй
+        events = []
+        while len(room.seats) < settings.GAME_QUICK_TARGET:
+            events += self._add_bot(room, bots.NORMAL)
+        events += self._start_game(room)
+        events += room.game.pop_events()
+        self._after_game_change(room, (-1, -1, None), events)
+        return events
+
+    def _schedule_autostart(self, room: Room) -> None:
+        """Пуска (или скъсява) отброяването в бърза стая. Вика се под room.lock."""
+        if not room.quick or room.game is not None or room.humans_online() == 0:
+            return
+        t = now()
+        wait = 3 if len(room.seats) >= settings.GAME_QUICK_TARGET else settings.GAME_QUICK_WAIT
+        if room.autostart_at is None or room.autostart_at > t + wait:
+            room.autostart_at = t + wait
 
     def _bot_move(self, room: Room, seat: Seat) -> None:
         game = room.game
@@ -743,6 +832,7 @@ class RoomManager:
                 events.append({"kind": "join", "player": seat.id, "text": f"{seat.name} влезе в стаята."})
             self._ensure_host(room, events)
             self._update_empty(room)
+            self._schedule_autostart(room)
         await self.broadcast(room, events)
         return seat
 
@@ -832,6 +922,10 @@ class RoomManager:
             raise GameError("Играта вече е започнала.")
         if len(room.seats) < MIN_PLAYERS:
             raise GameError("Нужни са поне двама играчи. Добави бот или изчакай приятел.")
+        return self._start_game(room)
+
+    def _start_game(self, room: Room) -> list:
+        room.autostart_at = None
         rules = Rules.from_dict(room.rules.to_dict())
         room.game = Game([(s.id, s.name) for s in room.seats], rules, room.rng)
         room.game.start_round()
@@ -857,7 +951,17 @@ class RoomManager:
         room.deadline = None
         room.game_started_at = None
         room.seats = [s for s in room.seats if not s.left]
+        self._schedule_autostart(room)
         return [{"kind": "lobby", "text": "Обратно в лобито. Нова игра!"}]
+
+    def _do_visibility(self, room: Room, seat: Seat, data: dict):
+        self._require_host(room, seat)
+        public = bool(data.get("public"))
+        if public == room.public:
+            return []
+        room.public = public
+        text = "Стаята вече е публична: вижда се на началната страница." if public else "Стаята вече е частна: влиза се само с кода."
+        return [{"kind": "settings", "text": text}]
 
     def _do_settings(self, room: Room, seat: Seat, data: dict):
         self._require_host(room, seat)
@@ -875,6 +979,9 @@ class RoomManager:
         level = data.get("level", bots.NORMAL)
         if level not in bots.LEVELS:
             raise GameError("Невалидно ниво на бота.")
+        return self._add_bot(room, level)
+
+    def _add_bot(self, room: Room, level: str) -> list:
         used = {s.name for s in room.seats}
         free = [n for n in BOT_NAMES if f"Бот {n}" not in used] or BOT_NAMES
         name = f"Бот {room.rng.choice(free)}"

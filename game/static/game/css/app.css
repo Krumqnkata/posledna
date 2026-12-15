@@ -209,6 +209,31 @@ select.input { appearance: auto; }
 .notice { background: color-mix(in srgb, var(--yellow) 14%, var(--panel)); border-radius: var(--radius-m); padding: .8rem 1rem; margin: 1.5rem 0 0; }
 .home-error { color: var(--danger); font-weight: 600; margin: 0; }
 
+.quick-start { display: grid; gap: .45rem; }
+.quick-start .btn { font-size: 1.1rem; min-height: 52px; }
+.quick-start p { margin: 0; font-size: .88rem; }
+
+/* Отворени стаи: редове като бод по плат, пунктир отляво в цвета на действието */
+.public-rooms { margin-top: clamp(2rem, 6vw, 3.5rem); display: grid; gap: 1rem; }
+@media (min-width: 880px) { .public-rooms { grid-template-columns: .8fr 1.6fr; align-items: start; gap: 1.5rem; } }
+.public-head h2 { margin: 0 0 .5rem; font-size: clamp(1.3rem, 3vw, 1.7rem); }
+.public-head p { margin: 0; max-width: 34ch; }
+.room-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.room-list li {
+  display: flex; align-items: center; gap: .8rem; padding: .7rem .8rem .7rem 1rem;
+  background: var(--panel); border-radius: var(--radius-m);
+  border-left: 3px dashed var(--action);
+}
+.room-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .9rem; }
+.room-info b { flex-basis: 100%; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-info span { color: var(--muted); font-size: .86rem; }
+.room-empty { margin: 0; padding: 1rem 1.1rem; border: 1.5px dashed var(--line); border-radius: var(--radius-m); color: var(--muted); }
+@media (min-width: 880px) { .room-empty, .room-list { grid-column: 2; } .public-head { grid-row: span 2; } }
+
+.visibility-toggle { margin-top: .9rem; border-bottom: 0; border-top: 1px dashed var(--line); padding-top: .8rem; }
+.visibility-note { margin: .9rem 0 0; font-size: .9rem; }
+.autostart-note { margin: 0 0 .8rem; font-weight: 600; }
+
 .quick-rules { margin-top: clamp(2.5rem, 7vw, 4.5rem); display: grid; gap: 1.5rem; }
 @media (min-width: 880px) { .quick-rules { grid-template-columns: .8fr 1.6fr; align-items: start; } }
 .quick-rules h2 { margin: 0 0 .6rem; font-size: clamp(1.3rem, 3vw, 1.7rem); }

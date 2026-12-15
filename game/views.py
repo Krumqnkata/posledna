@@ -14,7 +14,11 @@ from .rooms import manager
 @require_GET
 def home(request):
     settings_obj = services.load_settings()
-    return render(request, "game/home.html", {"home_message": settings_obj.home_message})
+    return render(
+        request,
+        "game/home.html",
+        {"home_message": settings_obj.home_message, "quick_wait": settings.GAME_QUICK_WAIT},
+    )
 
 
 def _room_defaults(user) -> tuple[int, dict]:
@@ -37,6 +41,26 @@ async def create_room(request):
         return JsonResponse({"error": "В момента има твърде много стаи. Опитай след малко."}, status=503)
     room = manager.create_room(rules)
     return JsonResponse({"code": room.code})
+
+
+@require_POST
+async def quick_play(request):
+    """„Бърза игра“: чакаща публична стая с непознати или нова."""
+    await manager.ensure_loaded()
+    room = manager.find_quick_room()
+    if room is None:
+        user = await request.auser()
+        max_rooms, rules = await sync_to_async(_room_defaults)(user)
+        if manager.active_count() >= max_rooms:
+            return JsonResponse({"error": "В момента има твърде много стаи. Опитай след малко."}, status=503)
+        room = manager.create_quick_room(rules)
+    return JsonResponse({"code": room.code})
+
+
+@require_GET
+async def public_rooms(request):
+    await manager.ensure_loaded()
+    return JsonResponse({"rooms": manager.public_rooms()})
 
 
 @require_GET

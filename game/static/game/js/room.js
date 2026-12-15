@@ -45,6 +45,7 @@ let lastChatId = 0;
 let timerTotal = 0;
 let timerDeadline = 0;
 let timerRaf = 0;
+let autostartDeadline = null; // бърза игра: кога тръгва сама (performance.now)
 
 // ------------------------------------------------------------------ помощни
 function el(tag, attrs = {}, ...children) {
@@ -500,9 +501,21 @@ async function onCardClick(card, node, can, myTurn) {
 }
 
 // ------------------------------------------------------------------ лоби
+function updateAutostart() {
+  const note = document.getElementById("autostart-note");
+  if (!note || autostartDeadline === null) return;
+  const left = Math.ceil(Math.max(0, autostartDeadline - performance.now()) / 1000);
+  const full = state.players.length >= state.limits.quick;
+  if (left <= 0) note.textContent = "Започваме…";
+  else if (full) note.textContent = `Масата е пълна. Започваме след ${left} s.`;
+  else note.textContent = `Играта тръгва сама след ${left} s. Ако дотогава не дойдат още хора, празните места заемат ботове.`;
+}
+setInterval(updateAutostart, 250);
+
 function renderLobby() {
-  const key = JSON.stringify([state.players, state.settings, state.host_id, me]);
-  if (key === lobbyKey) return;
+  autostartDeadline = state.autostart_ms === null || state.autostart_ms === undefined ? null : performance.now() + state.autostart_ms;
+  const key = JSON.stringify([state.players, state.settings, state.host_id, me, state.public, state.quick, autostartDeadline !== null]);
+  if (key === lobbyKey) return updateAutostart();
   lobbyKey = key;
   const host = isHost();
   const s = state.settings;
@@ -522,6 +535,7 @@ function renderLobby() {
       el("button", { class: "btn small", onclick: copyLink }, "Копирай връзката"),
       navigator.share ? el("button", { class: "btn small", onclick: () => navigator.share({ title: meta.gameName, text: `Ела да играем! Код: ${CODE}`, url: link }).catch(() => {}) }, "Сподели") : null,
     ),
+    visibilityControl(host),
   );
 
   // играчи
@@ -602,12 +616,29 @@ function renderLobby() {
   const start = el(
     "section",
     { class: "panel", style: "grid-column: 1 / -1; text-align:center" },
+    autostartDeadline !== null ? el("p", { id: "autostart-note", class: "autostart-note", role: "status" }) : null,
     host
       ? el("button", { class: "btn primary", style: "min-width:220px;font-size:1.1rem", disabled: count < state.limits.min, onclick: () => send("start") }, count < state.limits.min ? "Нужни са поне 2 играчи" : "Започни играта")
       : el("p", { class: "muted", style: "margin:0" }, "Изчакай домакина да започне играта."),
   );
 
   ui.lobby.replaceChildren(share, players, settings, start);
+  updateAutostart();
+}
+
+function visibilityControl(host) {
+  const hint = "Вижда се в „Отворени стаи“ на началната страница и всеки може да влезе.";
+  if (!host) {
+    return el("p", { class: "muted visibility-note" }, state.public ? `Публична стая. ${hint}` : "Частна стая: влиза се само с кода.");
+  }
+  const input = el("input", { type: "checkbox", id: "set-public", onchange: (e) => send("visibility", { public: e.target.checked }) });
+  input.checked = !!state.public;
+  return el(
+    "div",
+    { class: "toggle visibility-toggle" },
+    el("label", { for: "set-public" }, "Публична стая", el("small", {}, hint)),
+    el("span", { class: "switch" }, input, el("span")),
+  );
 }
 
 // ------------------------------------------------------------------ прозорци

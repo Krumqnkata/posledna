@@ -6,6 +6,9 @@ const codeInput = document.getElementById("code");
 const errorBox = document.getElementById("home-error");
 const form = document.getElementById("join-form");
 const createBtn = document.getElementById("create-btn");
+const quickBtn = document.getElementById("quick-btn");
+const roomList = document.getElementById("room-list");
+const roomEmpty = document.getElementById("room-empty");
 const loggedIn = nameInput.type === "hidden";
 
 if (!loggedIn) nameInput.value = store.name;
@@ -54,20 +57,76 @@ function csrf() {
   return form.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
 }
 
-createBtn.addEventListener("click", async () => {
+async function openRoom(button, url) {
   showError("");
   if (!readName()) return;
-  createBtn.disabled = true;
+  button.disabled = true;
   try {
-    const res = await fetch("/api/rooms/", { method: "POST", headers: { "X-CSRFToken": csrf() } });
+    const res = await fetch(url, { method: "POST", headers: { "X-CSRFToken": csrf() } });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Стаята не се създаде. Опитай пак.");
     location.href = `/room/${data.code}/`;
   } catch (err) {
     showError(err.message || "Няма връзка със сървъра. Провери интернета и опитай пак.");
-    createBtn.disabled = false;
+    button.disabled = false;
   }
-});
+}
+
+createBtn.addEventListener("click", () => openRoom(createBtn, "/api/rooms/"));
+quickBtn.addEventListener("click", () => openRoom(quickBtn, "/api/quick/"));
+
+// ------------------------------------------------------------------ отворени стаи
+function playersText(r) {
+  return `${r.players} от ${r.max} ${r.max === 1 ? "играч" : "играчи"}`;
+}
+
+function roomRow(r) {
+  const li = document.createElement("li");
+  const info = document.createElement("div");
+  info.className = "room-info";
+  const title = document.createElement("b");
+  title.textContent = r.quick ? "Бърза игра" : `Стаята на ${r.host}`;
+  info.append(title);
+  const facts = [playersText(r), `до ${r.target_score} точки`, r.turn_timer ? `${r.turn_timer} s за ход` : "без таймер"];
+  if (r.quick) facts.unshift(`домакин ${r.host}`);
+  for (const text of facts) {
+    const span = document.createElement("span");
+    span.textContent = text;
+    info.append(span);
+  }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn small";
+  btn.textContent = "Влез";
+  btn.setAttribute("aria-label", `Влез в ${title.textContent}`);
+  btn.addEventListener("click", () => {
+    showError("");
+    if (!readName()) return;
+    location.href = `/room/${r.code}/`;
+  });
+  li.append(info, btn);
+  return li;
+}
+
+let lastRooms = "";
+async function refreshRooms() {
+  if (document.hidden) return;
+  try {
+    const res = await fetch("/api/public-rooms/");
+    if (!res.ok) return;
+    const { rooms } = await res.json();
+    const key = JSON.stringify(rooms);
+    if (key === lastRooms) return;
+    lastRooms = key;
+    roomList.replaceChildren(...rooms.map(roomRow));
+    roomEmpty.hidden = rooms.length > 0;
+  } catch {
+    /* без връзка: опитваме пак след малко */
+  }
+}
+refreshRooms();
+setInterval(refreshRooms, 5000);
+document.addEventListener("visibilitychange", refreshRooms);
 
 codeInput.addEventListener("input", () => {
   codeInput.value = codeInput.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 4);

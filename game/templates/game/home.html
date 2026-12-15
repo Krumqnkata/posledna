@@ -5,7 +5,7 @@
 <section class="home-hero">
   <div>
     <h1 class="home-title">{{ GAME_NAME }}!</h1>
-    <p class="home-lead">Игра с карти за 2 до 10 души, направо в браузъра. Направи стая, прати кода на приятелите си и не забравяй да викнеш „{{ GAME_SHOUT }}“, когато ти остане една карта.</p>
+    <p class="home-lead">Игра с карти за 2 до 10 души, направо в браузъра и без регистрация. Влез в бърза игра с когото е онлайн или направи стая за приятелите си. И не забравяй да викнеш „{{ GAME_SHOUT }}“, когато ти остане една карта.</p>
     <div class="hand-fan" id="hand-fan" aria-hidden="true"></div>
   </div>
 
@@ -22,8 +22,12 @@
       </div>
       <p class="account-hint">Имаш профил? <a href="{% url 'login' %}">Влез</a>, за да пазиш статистиката и настройките си.</p>
     {% endif %}
-    <button class="btn primary" type="button" id="create-btn">Създай стая</button>
-    <div class="join-or">или влез в стая на приятел</div>
+    <div class="quick-start">
+      <button class="btn primary" type="button" id="quick-btn">Бърза игра</button>
+      <p class="muted">Слагаме те при други, които чакат. Ако за {{ quick_wait }} секунди не дойде никой, играеш с ботове.</p>
+    </div>
+    <button class="btn" type="button" id="create-btn">Създай стая за приятели</button>
+    <div class="join-or">или влез с код</div>
     <div class="field">
       <label for="code">Код от 4 букви</label>
       <div class="join-row">
@@ -33,6 +37,15 @@
     </div>
     <p class="home-error" id="home-error" role="alert" hidden></p>
   </form>
+</section>
+
+<section class="public-rooms" aria-labelledby="public-title">
+  <div class="public-head">
+    <h2 id="public-title">Отворени стаи</h2>
+    <p class="muted">Публични стаи, които чакат играчи. Влизаш с едно натискане.</p>
+  </div>
+  <ul class="room-list" id="room-list" aria-live="polite"></ul>
+  <p class="room-empty" id="room-empty" hidden>Сега никой не чака. Натисни „Бърза игра“ и следващите ще влязат при теб.</p>
 </section>
 
 {% if home_message %}<p class="notice">{{ home_message|linebreaksbr }}</p>{% endif %}

@@ -1,7 +1,7 @@
 """WebSocket consumer. Клиентът праща само намерения; сървърът проверява всичко.
 
 Клиент -> сървър: join, start, play_card, draw, pass, call_uno, catch, challenge,
-settings, chat, add_bot, remove_bot, kick, new_round, new_game, leave.
+settings, visibility, chat, add_bot, remove_bot, kick, new_round, new_game, leave.
 Сървър -> клиент: joined, state, event, error.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ log = logging.getLogger("game.consumers")
 MAX_MESSAGE_BYTES = 4096
 ACTIONS = {
     "start", "play_card", "draw", "pass", "call_uno", "catch", "challenge",
-    "settings", "chat", "add_bot", "remove_bot", "kick", "new_round", "new_game",
+    "settings", "visibility", "chat", "add_bot", "remove_bot", "kick", "new_round", "new_game",
 }
 
 
@@ -69,6 +69,10 @@ def validate(kind: str, msg: dict) -> dict:
         if level not in ("easy", "normal"):
             raise InvalidMessage("Невалидно ниво на бота.")
         return {"level": level}
+    if kind == "visibility":
+        if not isinstance(msg.get("public"), bool):
+            raise InvalidMessage("Невалидна стойност.")
+        return {"public": msg["public"]}
     if kind == "chat":
         return {"text": msg.get("text")}
     return {}
