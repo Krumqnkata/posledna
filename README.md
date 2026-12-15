@@ -219,6 +219,25 @@ sudo systemctl restart posledna
 
 Рестартът не губи текущите игри: стаите се възстановяват от базата и играчите се връщат, като презаредят страницата. Връзките все пак прекъсват за няколко секунди, затова е добре първо да изпратиш системно съобщение от „Активни стаи“.
 
+### Автоматично обновяване
+
+Сървърът може сам да проверява GitHub на всеки 2 минути и да се обновява при нов commit в `main`. Преди рестарта пуска тестовете (на SQLite, без Redis): ако паднат, връща предишния commit и не опитва същия пак.
+
+```bash
+sudo install -m 755 /srv/posledna/deploy/auto-deploy.sh /usr/local/sbin/posledna-auto-deploy
+sudo cp /srv/posledna/deploy/posledna-deploy.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now posledna-deploy.timer
+```
+
+Скриптът се копира в `/usr/local/sbin`, защото върви като root: така нов commit не може сам да смени какво се изпълнява с root права. Ако промениш `deploy/auto-deploy.sh`, повтори първия ред.
+
+- Лог: `journalctl -u posledna-deploy -n 50`
+- Кога е следващата проверка: `systemctl list-timers posledna-deploy.timer`
+- Провери веднага: `sudo systemctl start posledna-deploy`
+- Изход от последните тестове: `/var/lib/posledna-deploy/last-tests.log`
+- Спиране: `sudo systemctl disable --now posledna-deploy.timer`
+
 ## Шрифтове
 
 Unbounded (заглавия и числата по картите) и Golos Text (текст) се сервират от нашия сървър, от `game/static/game/fonts/`, само с кирилица и латиница (около 140 KB). Към Google не се правят заявки. И двата шрифта са под SIL Open Font License 1.1; лицензите са в същата папка (`OFL-*.txt`) и трябва да останат до файловете.

@@ -1,0 +1,12 @@
+# /etc/systemd/system/posledna-deploy.service
+# Една проверка за нов commit в GitHub. Пуска се от posledna-deploy.timer.
+# Лог: journalctl -u posledna-deploy
+[Unit]
+Description=Последна — обновяване от GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/posledna-auto-deploy
+TimeoutStartSec=15min

@@ -1,0 +1,12 @@
+# /etc/systemd/system/posledna-deploy.timer
+# Проверява за нов commit на всеки 2 минути.
+[Unit]
+Description=Последна — проверка за обновления в GitHub
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+RandomizedDelaySec=15s
+
+[Install]
+WantedBy=timers.target
