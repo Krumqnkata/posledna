@@ -6,7 +6,7 @@
 # 1. git fetch; ако няма нов commit в main — край.
 # 2. fast-forward към новия commit (ако на сървъра има локални промени — спира).
 # 3. pip install, ако requirements.txt е сменен.
-# 4. Тестовете (на SQLite, без Redis). Ако паднат — връща стария commit
+# 4. Тестовете (на SQLite, без Redis, с localhost в ALLOWED_HOSTS). Ако паднат — връща стария commit
 #    и не опитва същия commit пак.
 # 5. migrate, collectstatic, рестарт на posledna и проверка, че отговаря.
 set -euo pipefail
@@ -47,7 +47,7 @@ if ! as_app git diff --quiet "$OLD" "$NEW" -- requirements.txt; then
 fi
 
 echo "Тестове..."
-if ! with_env env DB_ENGINE=sqlite REDIS_URL= .venv/bin/python -m pytest -q -p no:cacheprovider > "$STATE/last-tests.log" 2>&1; then
+if ! with_env env DB_ENGINE=sqlite REDIS_URL= ALLOWED_HOSTS=localhost,127.0.0.1,testserver .venv/bin/python -m pytest -q -p no:cacheprovider > "$STATE/last-tests.log" 2>&1; then
     tail -20 "$STATE/last-tests.log"
     echo "ГРЕШКА: тестовете паднаха, връщам ${OLD:0:7}"
     as_app git reset -q --hard "$OLD"
